@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 20
       - name: Install
-        run: npm i --no-save --no-package-lock @huggingface/transformers@3.0.2 sharp@0.33.5
+        run: npm i --onnxruntime-node-install-cuda=skip --no-save --no-package-lock @huggingface/transformers@3.0.2 sharp@0.33.5
       - name: Build photo-search index
         run: node tools/embed.mjs
       - name: Commit index

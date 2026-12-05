@@ -8,7 +8,7 @@ async function loadIndex() {
   const meta = await (await fetch("emb/meta.json", { cache: "no-cache" })).json();
   const bin = async f => new Int8Array(await (await fetch(f + "?v=" + encodeURIComponent(meta.built))).arrayBuffer());
   const [img, txt] = await Promise.all([bin("emb/img.bin"), bin("emb/txt.bin")]);
-  const row = {}; meta.ids.forEach((id, i) => (row[id] = i));
+  const row = {}; meta.ids.forEach((id, i) => (row[id.split("~")[0]] ??= []).push(i));  // a drawing can have several pages
   return { meta, img, txt, row };
 }
 
@@ -91,12 +91,12 @@ window.runPhoto = async function (files) {
     if (run !== window.__photoRun) return;
     say("<b>Step 3 of 3:</b> comparing with every drawing…");
     const pool = ALL.filter(r => !model || r.model === model);
-    const keep = [...new Set(pool.map(r => r.img))].filter(id => id in row).map(id => row[id]);
+    const keep = [...new Set(pool.map(r => r.img))].filter(id => id in row).flatMap(id => row[id]);
     if (!keep.length) { say(model ? "No drawings in this model can be searched by photo yet. Choose All models and try again." : "The photo index is still being built. Try again in a few minutes."); return; }
     const sp = scores(img, dim, n, qp), ss = scores(img, dim, n, qs), st = scores(txt, dim, n, qp);
     const zp = zs(sp, keep), zk = zs(ss, keep), zt = zs(st, keep);
     const best = {};
-    keep.forEach(i => { const id = meta.ids[i]; if (!byImg[id]) return; const z = 0.55 * zp(i) + 0.3 * zk(i) + 0.15 * zt(i);
+    keep.forEach(i => { const id = meta.ids[i].split("~")[0]; if (!byImg[id]) return; const z = 0.55 * zp(i) + 0.3 * zk(i) + 0.15 * zt(i);
       const k = famOf[id] || id; if (!best[k] || z > best[k].z) best[k] = { id, z }; });
     const ranked = Object.values(best).sort((a, b) => b.z - a.z).slice(0, 8);
     const label = z => z >= 2.5 ? "strong match" : z >= 1.6 ? "likely" : "possible";

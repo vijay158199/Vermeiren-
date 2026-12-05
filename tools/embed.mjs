@@ -49,7 +49,7 @@ for (const [i, id] of ids.entries()) {
   const v = norm(image_embeds.data); dim = v.length; imgOut.push(q8(v));
   if (i % 200 === 0) console.log("images", i);
 }
-const texts = ids.map(id => `a photo of a metal wheelchair part: ${part[id] || ""}. ${SHAPES[id] || ""}`.slice(0, 300));
+const texts = ids.map(id => `a photo of a metal wheelchair part: ${part[id.split("~")[0]] || ""}. ${SHAPES[id.split("~")[0]] || ""}`.slice(0, 300));
 for (let i = 0; i < texts.length; i += 64) {
   const tok = M.tokenizer(texts.slice(i, i + 64), { padding: "max_length", max_length: 77, truncation: true });
   const { text_embeds } = await M.text(tok);
